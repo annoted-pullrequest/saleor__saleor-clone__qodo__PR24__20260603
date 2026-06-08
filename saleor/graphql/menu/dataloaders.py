@@ -44,3 +44,16 @@ class MenuItemChildrenLoader(DataLoader[int, list[MenuItem]]):
         for menu_item in menu_items:
             items_map[menu_item.parent_id].append(menu_item)
         return [items_map[menu_item_id] for menu_item_id in keys]
+
+
+class MenuItemChildrenCountLoader(DataLoader[int, int]):
+    context_key = "menuitem_children_count"
+
+    def batch_load(self, keys):
+        menu_items = MenuItem.objects.using(self.database_connection_name).filter(
+            parent_id__in=keys
+        )
+        items_map = defaultdict(int)
+        for menu_item in menu_items:
+            items_map[menu_item.parent_id] += 1
+        return [items_map[menu_item_id] for menu_item_id in keys]

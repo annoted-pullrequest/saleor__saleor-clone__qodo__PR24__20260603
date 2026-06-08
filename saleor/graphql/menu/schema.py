@@ -4,11 +4,12 @@ from ..channel.utils import get_default_channel_slug_or_graphql_error
 from ..core import ResolveInfo
 from ..core.connection import create_connection_slice, filter_connection_queryset
 from ..core.context import ChannelQsContext
+from ..core.descriptions import ADDED_IN_322
 from ..core.fields import FilterConnectionField
 from ..core.utils import from_global_id_or_error
 from ..translations.mutations import MenuItemTranslate
 from .bulk_mutations import MenuBulkDelete, MenuItemBulkDelete
-from .filters import MenuFilterInput, MenuItemFilterInput
+from .filters import MenuFilterInput, MenuItemFilterInput, MenuSummaryFilterInput
 from .mutations import (
     AssignNavigation,
     MenuCreate,
@@ -23,10 +24,17 @@ from .resolvers import (
     resolve_menu,
     resolve_menu_item,
     resolve_menu_items,
+    resolve_menu_summary,
     resolve_menus,
 )
 from .sorters import MenuItemSortingInput, MenuSortingInput
-from .types import Menu, MenuCountableConnection, MenuItem, MenuItemCountableConnection
+from .types import (
+    Menu,
+    MenuCountableConnection,
+    MenuItem,
+    MenuItemCountableConnection,
+    MenuSummary,
+)
 
 
 class MenuQueries(graphene.ObjectType):
@@ -69,6 +77,18 @@ class MenuQueries(graphene.ObjectType):
         sort_by=MenuItemSortingInput(description="Sort menus items."),
         filter=MenuItemFilterInput(description="Filtering options for menu items."),
         description="List of the storefronts's menu items.",
+    )
+    menu_summary = graphene.Field(
+        MenuSummary,
+        channel=graphene.String(
+            description="Slug of a channel for which the summary should be returned."
+            + ADDED_IN_322
+        ),
+        filter=MenuSummaryFilterInput(
+            description="Filtering options for menu summary." + ADDED_IN_322
+        ),
+        description="Summary of menu and menu item structure." + ADDED_IN_322,
+        required=True,
     )
 
     @staticmethod
@@ -114,6 +134,14 @@ class MenuQueries(graphene.ObjectType):
             qs, kwargs, allow_replica=info.context.allow_replica
         )
         return create_connection_slice(qs, info, kwargs, MenuItemCountableConnection)
+
+    @staticmethod
+    def resolve_menu_summary(_root, info: ResolveInfo, *, channel=None, **data):
+        if channel is None:
+            channel = get_default_channel_slug_or_graphql_error(
+                allow_replica=info.context.allow_replica
+            )
+        return resolve_menu_summary(info, channel, data.get("filter"))
 
 
 class MenuMutations(graphene.ObjectType):

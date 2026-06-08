@@ -34,6 +34,7 @@ QUERY_MENU_ITEMS_PAGINATION = """
             edges {
                 node {
                     name
+                    childrenCount
                 }
             }
             pageInfo{
@@ -78,6 +79,7 @@ def test_menu_items_pagination_with_sorting(
     assert menu_items_order[1] == menu_items_nodes[1]["node"]["name"]
     assert menu_items_order[2] == menu_items_nodes[2]["node"]["name"]
     assert len(menu_items_nodes) == page_size
+    assert "childrenCount" in menu_items_nodes[0]["node"]
 
 
 @pytest.mark.parametrize(

@@ -9,8 +9,9 @@ from ..channel.dataloaders.by_self import ChannelBySlugLoader
 from ..core import ResolveInfo
 from ..core.connection import CountableConnection
 from ..core.context import ChannelContext
+from ..core.descriptions import ADDED_IN_322
 from ..core.doc_category import DOC_CATEGORY_MENU
-from ..core.types import NonNullList
+from ..core.types import BaseObjectType, NonNullList
 from ..core.types.context import ChannelContextType
 from ..meta.types import ObjectWithMetadata
 from ..page.dataloaders import PageByIdLoader
@@ -28,6 +29,7 @@ from .dataloaders import (
     MenuByIdLoader,
     MenuItemByIdLoader,
     MenuItemChildrenLoader,
+    MenuItemChildrenCountLoader,
     MenuItemsByParentMenuLoader,
 )
 
@@ -106,6 +108,10 @@ class MenuItem(ChannelContextType[models.MenuItem]):
         lambda: MenuItem,
         description="Represents the child items of the current menu item.",
     )
+    children_count = graphene.Int(
+        required=True,
+        description="Number of direct child items." + ADDED_IN_322,
+    )
     url = graphene.String(description="URL to the menu item.")
     translation = TranslationField(
         MenuItemTranslation,
@@ -137,6 +143,10 @@ class MenuItem(ChannelContextType[models.MenuItem]):
                 for menu in menus
             ]
         )
+
+    @staticmethod
+    def resolve_children_count(root: ChannelContext[models.MenuItem], info: ResolveInfo):
+        return MenuItemChildrenCountLoader(info.context).load(root.node.id)
 
     @staticmethod
     def resolve_collection(root: ChannelContext[models.MenuItem], info: ResolveInfo):
@@ -241,6 +251,36 @@ class MenuItem(ChannelContextType[models.MenuItem]):
 class MenuItemCountableConnection(CountableConnection):
     class Meta:
         node = MenuItem
+        doc_category = DOC_CATEGORY_MENU
+
+
+class MenuSummary(BaseObjectType):
+    total_count = graphene.Int(
+        required=True,
+        description="Total number of menus included in the summary." + ADDED_IN_322,
+    )
+    item_count = graphene.Int(
+        required=True,
+        description="Total number of menu items included in the summary."
+        + ADDED_IN_322,
+    )
+    root_item_count = graphene.Int(
+        required=True,
+        description="Number of top-level menu items." + ADDED_IN_322,
+    )
+    linked_item_count = graphene.Int(
+        required=True,
+        description="Number of menu items linked to content or a URL." + ADDED_IN_322,
+    )
+    max_level = graphene.Int(
+        required=True,
+        description="Deepest menu item level included in the summary." + ADDED_IN_322,
+    )
+    channel_slug = graphene.String(
+        description="Channel slug used to scope the summary." + ADDED_IN_322
+    )
+
+    class Meta:
         doc_category = DOC_CATEGORY_MENU
 
 

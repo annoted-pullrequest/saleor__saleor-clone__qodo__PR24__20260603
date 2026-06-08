@@ -28,6 +28,7 @@ class MenuSortingInput(SortInputObjectType):
 
 class MenuItemsSortField(graphene.Enum):
     NAME = ["name", "sort_order"]
+    CHILDREN_COUNT = ["children_count", "name", "sort_order"]
 
     @property
     def description(self):
@@ -41,3 +42,7 @@ class MenuItemSortingInput(SortInputObjectType):
     class Meta:
         sort_enum = MenuItemsSortField
         type_name = "menu items"
+
+    @staticmethod
+    def qs_with_children_count(queryset: QuerySet, **_kwargs) -> QuerySet:
+        return queryset.annotate(children_count=Count("children__id"))

@@ -1006,6 +1006,27 @@ type Query {
   ): MenuItemCountableConnection @doc(category: "Menu")
 
   """
+  Summary of menu and menu item structure.
+  
+  Added in Saleor 3.22.
+  """
+  menuSummary(
+    """
+    Slug of a channel for which the summary should be returned.
+    
+    Added in Saleor 3.22.
+    """
+    channel: String
+
+    """
+    Filtering options for menu summary.
+    
+    Added in Saleor 3.22.
+    """
+    filter: MenuSummaryFilterInput
+  ): MenuSummary! @doc(category: "Menu")
+
+  """
   Look up a gift card by ID.
   
   Requires one of the following permissions: MANAGE_GIFT_CARD.
@@ -14417,6 +14438,13 @@ type MenuItem implements Node & ObjectWithMetadata @doc(category: "Menu") {
   """Represents the child items of the current menu item."""
   children: [MenuItem!]
 
+  """
+  Number of direct child items.
+  
+  Added in Saleor 3.22.
+  """
+  childrenCount: Int!
+
   """URL to the menu item."""
   url: String
 
@@ -14472,6 +14500,50 @@ type Menu implements Node & ObjectWithMetadata @doc(category: "Menu") {
 
   """Menu items associated with this menu."""
   items: [MenuItem!]
+}
+
+type MenuSummary @doc(category: "Menu") {
+  """
+  Total number of menus included in the summary.
+  
+  Added in Saleor 3.22.
+  """
+  totalCount: Int!
+
+  """
+  Total number of menu items included in the summary.
+  
+  Added in Saleor 3.22.
+  """
+  itemCount: Int!
+
+  """
+  Number of top-level menu items.
+  
+  Added in Saleor 3.22.
+  """
+  rootItemCount: Int!
+
+  """
+  Number of menu items linked to content or a URL.
+  
+  Added in Saleor 3.22.
+  """
+  linkedItemCount: Int!
+
+  """
+  Deepest menu item level included in the summary.
+  
+  Added in Saleor 3.22.
+  """
+  maxLevel: Int!
+
+  """
+  Channel slug used to scope the summary.
+  
+  Added in Saleor 3.22.
+  """
+  channelSlug: String
 }
 
 """
@@ -16150,11 +16222,52 @@ input MenuItemSortingInput {
 enum MenuItemsSortField {
   """Sort menu items by name."""
   NAME
+
+  """Sort menu items by children count."""
+  CHILDREN_COUNT
 }
 
 input MenuItemFilterInput {
   search: String
   metadata: [MetadataFilter!]
+}
+
+input MenuSummaryFilterInput @doc(category: "Menu") {
+  """
+  Search menus by name or slug.
+  
+  Added in Saleor 3.22.
+  """
+  search: String
+
+  """
+  Include menus without any items.
+  
+  Added in Saleor 3.22.
+  """
+  includeEmpty: Boolean
+
+  """
+  Only include items up to this menu tree level.
+  
+  Added in Saleor 3.22.
+  """
+  maxLevel: Int
+
+  """
+  Controls which menu items are counted.
+  
+  Added in Saleor 3.22.
+  """
+  scope: MenuSummaryScope
+}
+
+enum MenuSummaryScope {
+  """Include all menu items in the summary."""
+  ALL
+
+  """Include only menu items with a linked object or URL."""
+  LINKED
 }
 
 input GiftCardSortingInput @doc(category: "Gift cards") {

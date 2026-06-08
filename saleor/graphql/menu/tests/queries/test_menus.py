@@ -42,6 +42,19 @@ QUERY_MENUS_PAGINATION = """
     }
 """
 
+QUERY_MENU_SUMMARY = """
+    query MenuSummary($channel: String, $filter: MenuSummaryFilterInput) {
+        menuSummary(channel: $channel, filter: $filter) {
+            totalCount
+            itemCount
+            rootItemCount
+            linkedItemCount
+            maxLevel
+            channelSlug
+        }
+    }
+"""
+
 
 @pytest.mark.parametrize(
     ("sort_by", "menus_order"),
@@ -106,3 +119,49 @@ def test_menus_pagination_with_filtering(
     assert menus_order[0] == menus_nodes[0]["node"]["name"]
     assert menus_order[1] == menus_nodes[1]["node"]["name"]
     assert len(menus_nodes) == page_size
+
+
+def test_menu_summary_query(
+    staff_api_client,
+    menu_with_items,
+    channel_USD,
+):
+    # given
+    variables = {
+        "channel": channel_USD.slug,
+        "filter": {"includeEmpty": False, "scope": "LINKED"},
+    }
+
+    # when
+    response = staff_api_client.post_graphql(QUERY_MENU_SUMMARY, variables)
+
+    # then
+    content = get_graphql_content(response)
+    data = content["data"]["menuSummary"]
+    assert data["totalCount"] == 1
+    assert data["itemCount"] == 1
+    assert data["rootItemCount"] == 0
+    assert data["linkedItemCount"] == 1
+    assert data["maxLevel"] == 1
+    assert data["channelSlug"] == channel_USD.slug
+
+
+def test_menu_summary_query_with_search(
+    staff_api_client,
+    menu_with_items,
+    channel_USD,
+):
+    # given
+    variables = {
+        "channel": channel_USD.slug,
+        "filter": {"search": menu_with_items.slug},
+    }
+
+    # when
+    response = staff_api_client.post_graphql(QUERY_MENU_SUMMARY, variables)
+
+    # then
+    content = get_graphql_content(response)
+    data = content["data"]["menuSummary"]
+    assert data["totalCount"] == 1
+    assert data["channelSlug"] == channel_USD.slug
